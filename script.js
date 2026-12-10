@@ -82,7 +82,7 @@
     } else if (w.youtube && ytId(w.youtube)) {
       media = `<img src="https://i.ytimg.com/vi/${ytId(w.youtube)}/hqdefault.jpg" alt="${w.title}" loading="lazy" />`;
     } else {
-      media = `<div class="placeholder"><div class="placeholder-inner"><img src="assets/mk-mark.png" alt="" /><p>${hasMedia ? "Open project" : "Video coming soon"}</p></div></div>`;
+      media = `<div class="placeholder"><div class="placeholder-inner"><img src="mk-mark.png" alt="" /><p>${hasMedia ? "Open project" : "Video coming soon"}</p></div></div>`;
     }
 
     card.innerHTML = `
