@@ -392,3 +392,84 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .collage.n1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 .collage.n2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
 .collage.n3 video:first-child { grid-column: 1 / -1; }
+
+
+/* =====================================================================
+   Update: film countdown loader, editing timeline, scrub bar,
+   phone reels viewer, secret glitch
+   ===================================================================== */
+body { padding-bottom: 46px; }
+
+/* Loader: film leader */
+.loader { transition: transform 1s var(--ease) 0.1s, background 0.2s; gap: 22px; }
+.loader.flash { background: var(--lime); }
+.loader.flash .leader, .loader.flash .loader-mark, .loader.flash .leader-tag { opacity: 0; transition: opacity 0.15s; }
+.leader { position: relative; width: min(260px, 62vw); aspect-ratio: 1; border-radius: 50%; background: #111; display: grid; place-items: center; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.5); }
+.leader-sweep { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 70%, rgba(220, 248, 1, 0.5) 100%); animation: leaderSpin 0.65s linear infinite; }
+.leader-ring { position: absolute; inset: 14%; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5); }
+.leader-cross { position: absolute; background: rgba(255, 255, 255, 0.5); }
+.leader-cross.h { left: 0; right: 0; top: 50%; height: 1px; }
+.leader-cross.v { top: 0; bottom: 0; left: 50%; width: 1px; }
+.leader-num { position: relative; font-family: var(--display); font-weight: 400; font-size: clamp(90px, 22vw, 150px); line-height: 1; color: var(--text); }
+.leader-num.pop { animation: leaderPop 0.65s var(--ease); }
+.loader-mark { width: 54px; animation: none; opacity: 0.9; }
+.leader-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+@keyframes leaderSpin { to { transform: rotate(360deg); } }
+@keyframes leaderPop { 0% { transform: scale(1.35); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1); } }
+
+/* Timeline */
+.timeline { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; height: 46px; display: flex; align-items: stretch; background: rgba(10, 10, 10, 0.88); backdrop-filter: blur(12px); border-top: 1px solid var(--line); transform: translateY(100%); transition: transform 0.7s var(--ease) 0.2s; }
+.loaded .timeline { transform: none; }
+.tl-time { width: 132px; flex-shrink: 0; display: grid; place-items: center; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--lime); border-right: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.tl-track { position: relative; flex: 1; min-width: 0; margin: 9px 18px; cursor: ew-resize; touch-action: none; user-select: none; }
+.tl-clips { position: absolute; inset: 0; }
+.tl-clip { position: absolute; top: 0; bottom: 0; padding: 0 10px; display: flex; align-items: center; overflow: hidden; border-radius: 4px; border: 1px solid rgba(220, 248, 1, 0.28); background: rgba(220, 248, 1, 0.1); color: #bfc78a; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; cursor: ew-resize; pointer-events: none; transition: background 0.3s, color 0.3s; }
+.tl-clip.active { background: var(--lime); color: #000; }
+.tl-head { position: absolute; top: -9px; bottom: -9px; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+.tl-head::before { content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-top: 8px solid #fff; border-bottom: 0; }
+@media (max-width: 700px) {
+  body { padding-bottom: 30px; }
+  .timeline { height: 30px; }
+  .tl-time { display: none; }
+  .tl-track { margin: 7px 14px; }
+  .tl-clip span { display: none; }
+  .tl-head { top: -7px; bottom: -7px; }
+}
+
+/* Scrub bar on cards */
+.scrub-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 3; background: rgba(255, 255, 255, 0.15); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.card:hover .scrub-bar { opacity: 1; }
+.scrub-bar span { display: block; height: 100%; width: 0; background: var(--lime); }
+
+/* Reels in a phone */
+.modal-body:has(.phone) { align-items: center; }
+.phone { position: relative; height: min(74vh, 700px); aspect-ratio: 9 / 18.5; max-width: 86vw; border-radius: 42px; border: 9px solid #1b1b1b; background: #000; overflow: hidden; box-shadow: 0 0 0 1.5px rgba(220, 248, 1, 0.55), 0 40px 90px -20px rgba(220, 248, 1, 0.25), 0 30px 60px rgba(0, 0, 0, 0.7); }
+.phone-feed { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+.phone-feed::-webkit-scrollbar { display: none; }
+.phone-slide { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; background: #0b0b0b; }
+.phone-slide > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.phone-slide .placeholder { position: absolute; inset: 0; }
+.phone-cap { position: absolute; left: 16px; right: 70px; bottom: 30px; z-index: 2; pointer-events: none; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); }
+.phone-slide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent); pointer-events: none; }
+.phone-cap b { display: block; font-family: var(--display); font-weight: 400; font-size: 24px; text-transform: uppercase; line-height: 1.05; }
+.phone-cap span { font-size: 12px; font-weight: 700; color: var(--lime); text-transform: uppercase; letter-spacing: 0.08em; }
+.phone-notch { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 84px; height: 22px; border-radius: 20px; background: #000; z-index: 5; pointer-events: none; }
+.phone-home { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 110px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.7); z-index: 5; pointer-events: none; }
+.phone-sound { position: absolute; top: 40px; right: 12px; z-index: 6; padding: 6px 12px; border-radius: 100px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(6px); border: 1px solid var(--line); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.phone-sound:hover { background: var(--lime); color: #000; }
+
+/* Secret glitch */
+.hint { font-size: 12px; color: #5d5d58; }
+.glitch-ov { position: fixed; inset: 0; z-index: 2000; display: grid; place-content: center; text-align: center; background: rgba(0, 0, 0, 0.9); animation: gFlicker 0.2s steps(2) infinite; transition: opacity 0.4s; }
+.glitch-ov.out { opacity: 0; }
+.glitch-ov::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255, 255, 255, 0.06) 3px 4px); pointer-events: none; }
+.g-text { position: relative; font-family: var(--display); font-size: clamp(48px, 13vw, 200px); line-height: 0.95; color: var(--lime); text-transform: uppercase; }
+.g-text::before, .g-text::after { content: attr(data-t); position: absolute; inset: 0; mix-blend-mode: screen; }
+.g-text::before { color: #ff2a6d; animation: gSlice1 0.45s steps(1) infinite; }
+.g-text::after { color: #05d9e8; animation: gSlice2 0.38s steps(1) infinite; }
+.g-sub { position: relative; margin-top: 18px; font-size: 13px; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; color: #fff; }
+.glitching main { animation: gShake 0.16s steps(2) infinite; filter: hue-rotate(40deg) saturate(1.4); }
+@keyframes gFlicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.88; } }
+@keyframes gShake { 0% { transform: translate(-4px, 2px); } 50% { transform: translate(5px, -3px); } 100% { transform: translate(-2px, -2px); } }
+@keyframes gSlice1 { 0% { clip-path: inset(10% 0 70% 0); transform: translate(-8px, 0); } 25% { clip-path: inset(55% 0 20% 0); transform: translate(8px, 0); } 50% { clip-path: inset(30% 0 45% 0); transform: translate(-5px, 0); } 75% { clip-path: inset(75% 0 5% 0); transform: translate(6px, 0); } 100% { clip-path: inset(0 0 85% 0); transform: translate(-7px, 0); } }
+@keyframes gSlice2 { 0% { clip-path: inset(60% 0 15% 0); transform: translate(8px, 0); } 33% { clip-path: inset(15% 0 65% 0); transform: translate(-8px, 0); } 66% { clip-path: inset(40% 0 35% 0); transform: translate(6px, 0); } 100% { clip-path: inset(80% 0 0 0); transform: translate(-6px, 0); } }

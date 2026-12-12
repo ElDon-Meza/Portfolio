@@ -14,8 +14,14 @@
   <link rel="stylesheet" href="style.css" />
 <!-- Preloader -->
   <div class="loader" id="loader">
+    <div class="leader">
+      <span class="leader-sweep"></span>
+      <span class="leader-ring"></span>
+      <span class="leader-cross h"></span><span class="leader-cross v"></span>
+      <b class="leader-num pop" id="leaderNum">3</b>
+    </div>
     <img src="mk-mark.png" alt="" class="loader-mark" />
-    <div class="loader-bar"><span></span></div>
+    <p class="leader-tag">Moaa'z Khaled &middot; Showreel</p>
   </div>
 
   <!-- Custom cursor -->
@@ -277,9 +283,13 @@
     <div class="footer-name">MOAA'Z KHALED</div>
     <div class="footer-row">
       <span>© <span class="year"></span> Moaa'z Khaled. All rights reserved.</span>
+      <span class="hint">Psst... click the MK logo 3 times</span>
       <a href="#top">Back to top ↑</a>
     </div>
   </footer>
+
+  <!-- Editing timeline -->
+  <div class="timeline" id="timeline" aria-hidden="true"></div>
 
   <!-- Video modal -->
   <div class="modal" id="modal" aria-hidden="true">
