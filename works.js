@@ -1,65 +1,50 @@
 /* =====================================================================
-   YOUR WORK LIST — this is the only file you need to edit to add videos
+   YOUR WORK LIST
    =====================================================================
+   Every video file name below must be uploaded to GitHub with EXACTLY
+   the same name (small letters, no spaces). Upload them next to
+   index.html, like your photo.
 
-   HOW TO ADD A VIDEO
-   ------------------
-   1. Put the video file in the "videos" folder (e.g. videos/my-reel.mp4)
-      Tip: keep each file under ~20 MB (export 1080p, H.264 .mp4).
-   2. Copy one of the blocks below, paste it, and change the text.
+   A video you haven't uploaded yet just shows "Video coming soon",
+   so you can upload them little by little.
 
-   category must be one of:  "Reels"  "Motion"  "YouTube"  "Ads"
-
-   Three ways to show a video:
-     video:   "videos/my-reel.mp4"                        -> a file in the videos folder
-     youtube: "https://www.youtube.com/watch?v=XXXXXXX"   -> any YouTube / Shorts link
-     link:    "https://www.instagram.com/reel/XXXXX/"     -> opens the link in a new tab
-
-   Optional:
-     poster:   "videos/my-reel.jpg"   -> a cover image (otherwise the video's first frame is used)
-     vertical: true                   -> for 9:16 reels (makes the card tall)
-     client:   "Brand name"           -> small label on the card
-
-   Delete the example blocks once you have added your own.
+   CLIENTS  -> one card per company; clicking it opens all its videos.
+   WORKS    -> single videos for Brand Motion, Reels and Playground.
+               category must be: "Brand Motion", "Reels" or "Playground"
+               You can change any title or client text freely.
    ===================================================================== */
 
+const CLIENTS = [
+  { name: "SMB Express",             videos: ["smb-express-1.mp4", "smb-express-2.mp4", "smb-express-3.mp4", "smb-express-4.mp4", "smb-express-5.mp4", "smb-express-6.mp4", "smb-express-7.mp4", "smb-express-8.mp4", "smb-express-9.mp4", "smb-express-10.mp4", "smb-express-11.mp4"] },
+  { name: "Manarah",                 videos: ["manarah-1.mp4", "manarah-2.mp4", "manarah-3.mp4", "manarah-4.mp4", "manarah-5.mp4", "manarah-6.mp4", "manarah-7.mp4", "manarah-8.mp4", "manarah-9.mp4", "manarah-10.mp4"] },
+  { name: "Sense Gold",              videos: ["sense-gold-1.mp4", "sense-gold-2.mp4", "sense-gold-3.mp4", "sense-gold-4.mp4", "sense-gold-5.mp4", "sense-gold-6.mp4", "sense-gold-7.mp4", "sense-gold-8.mp4"] },
+  { name: "Sedra",                   videos: ["sedra-1.mp4", "sedra-2.mp4", "sedra-3.mp4", "sedra-4.mp4", "sedra-5.mp4", "sedra-6.mp4"] },
+  { name: "Deemora",                 videos: ["deemora-1.mp4", "deemora-2.mp4", "deemora-3.mp4", "deemora-4.mp4"] },
+  { name: "Blue & Pink",             videos: ["blue-and-pink-1.mp4", "blue-and-pink-2.mp4", "blue-and-pink-3.mp4"] },
+  { name: "Khuzam Oud",              videos: ["khuzam-oud-1.mp4", "khuzam-oud-2.mp4", "khuzam-oud-3.mp4"] },
+  { name: "AirTab",                  videos: ["airtab-1.mp4", "airtab-2.mp4"] },
+  { name: "Fyonka",                 videos: ["fyonka-1.mp4", "fyonka-2.mp4", "fyonka-3.mp4", "fyonka-4.mp4", "fyonka-5.mp4", "fyonka-6.mp4", "fyonka-7.mp4", "fyonka-8.mp4", "fyonka-9.mp4"] },
+  { name: "Bahir Oud",               videos: ["bahir-oud-1.mp4"] },
+  { name: "Magic Care",              videos: ["magic-care-1.mp4"] },
+  { name: "Digital Culture Schools", videos: ["digital-culture-schools-1.mp4", "digital-culture-schools-2.mp4", "digital-culture-schools-3.mp4"] },
+];
+
 const WORKS = [
-  {
-    title: "Your First Reel",
-    category: "Reels",
-    client: "Personal",
-    vertical: true,
-    // video: "videos/reel-01.mp4",
-  },
-  {
-    title: "Logo Animation",
-    category: "Motion",
-    client: "Brand Identity",
-    // video: "videos/logo-animation.mp4",
-  },
-  {
-    title: "Product Ad",
-    category: "Ads",
-    client: "Commercial",
-    // video: "videos/product-ad.mp4",
-  },
-  {
-    title: "YouTube Edit",
-    category: "YouTube",
-    client: "Long-form",
-    // youtube: "https://www.youtube.com/watch?v=XXXXXXXXXXX",
-  },
-  {
-    title: "Kinetic Typography",
-    category: "Motion",
-    client: "Experiment",
-    vertical: true,
-    // video: "videos/kinetic-type.mp4",
-  },
-  {
-    title: "Social Promo",
-    category: "Reels",
-    client: "Instagram",
-    // video: "videos/promo.mp4",
-  },
+  // ---- Brand Motion (concept ads) ----
+  { title: "Sony — Concept Ad",              category: "Brand Motion", client: "Concept · Personal project", video: "concept-sony.mp4" },
+  { title: "Galaxy S26 Burgundy — Concept",  category: "Brand Motion", client: "Concept · Personal project", video: "concept-samsung-s26.mp4" },
+
+  // ---- Reels ----
+  { title: "Reel 01", category: "Reels", client: "My Reels", video: "reel-1.mp4" },
+  { title: "Reel 02", category: "Reels", client: "My Reels", video: "reel-2.mp4" },
+
+  // ---- Playground ----
+  { title: "Experiment 01", category: "Playground", client: "Personal", video: "playground-1.mp4" },
+  { title: "Experiment 02", category: "Playground", client: "Personal", video: "playground-2.mp4" },
+  { title: "Experiment 03", category: "Playground", client: "Personal", video: "playground-3.mp4" },
+  { title: "Experiment 04", category: "Playground", client: "Personal", video: "playground-4.mp4" },
+  { title: "Experiment 05", category: "Playground", client: "Personal", video: "playground-5.mp4" },
+  { title: "Experiment 06", category: "Playground", client: "Personal", video: "playground-6.mp4" },
+  { title: "Experiment 07", category: "Playground", client: "Personal", video: "playground-7.mp4" },
+  { title: "Experiment 08", category: "Playground", client: "Personal", video: "playground-8.mp4" },
 ];

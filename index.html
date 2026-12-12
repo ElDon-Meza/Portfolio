@@ -73,7 +73,7 @@
           <img src="portrait.webp" alt="Portrait of Moaa'z Khaled" class="portrait-img" />
           <div class="hero-tag tag-1">Motion Graphics</div>
           <div class="hero-tag tag-2">Reels</div>
-          <div class="hero-tag tag-3">Ads &amp; YouTube</div>
+          <div class="hero-tag tag-3">Ads &amp; Brands</div>
         </div>
       </div>
 
@@ -87,8 +87,8 @@
     <!-- MARQUEE -->
     <div class="marquee lime-bg">
       <div class="marquee-track">
-        <span>MOTION GRAPHICS ✦ REELS ✦ YOUTUBE VIDEOS ✦ ADS ✦ KINETIC TYPE ✦ AI VISUALS ✦ </span>
-        <span>MOTION GRAPHICS ✦ REELS ✦ YOUTUBE VIDEOS ✦ ADS ✦ KINETIC TYPE ✦ AI VISUALS ✦ </span>
+        <span>MOTION GRAPHICS ✦ REELS ✦ BRAND ADS ✦ SOCIAL CONTENT ✦ KINETIC TYPE ✦ AI VISUALS ✦ </span>
+        <span>MOTION GRAPHICS ✦ REELS ✦ BRAND ADS ✦ SOCIAL CONTENT ✦ KINETIC TYPE ✦ AI VISUALS ✦ </span>
       </div>
     </div>
 
@@ -106,10 +106,10 @@
           <p>I also bring AI into my workflow to move faster and push ideas further — generating visuals, exploring concepts and delivering more creative options without cutting corners.</p>
         </div>
         <div class="stats">
+          <div class="stat reveal"><b data-count="12">0</b><span>Client brands<br/>worked with</span></div>
+          <div class="stat reveal"><b>70+</b><span>Videos<br/>produced</span></div>
           <div class="stat reveal"><b data-count="6">0</b><span>Creative services<br/>end to end</span></div>
-          <div class="stat reveal"><b>24/7</b><span>Creative mode<br/>always on</span></div>
           <div class="stat reveal"><b>2028</b><span>Engineering<br/>graduation</span></div>
-          <div class="stat reveal"><b>∞</b><span>Ideas in<br/>the queue</span></div>
         </div>
       </div>
     </section>
@@ -123,11 +123,15 @@
         </div>
         <div class="filters reveal" id="filters">
           <button class="active" data-filter="All">All</button>
+          <button data-filter="Clients">Clients</button>
+          <button data-filter="Brand Motion">Brand Motion</button>
           <button data-filter="Reels">Reels</button>
-          <button data-filter="Motion">Motion</button>
-          <button data-filter="YouTube">YouTube</button>
-          <button data-filter="Ads">Ads</button>
+          <button data-filter="Playground">Playground</button>
         </div>
+      </div>
+      <div class="clients-strip reveal">
+        <span class="clients-label">Trusted by</span>
+        <div class="marquee clients-marquee"><div class="marquee-track slow" id="clientMarquee"></div></div>
       </div>
       <div class="work-grid" id="workGrid"></div>
     </section>
@@ -281,6 +285,11 @@
   <div class="modal" id="modal" aria-hidden="true">
     <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
     <div class="modal-body" id="modalBody"></div>
+    <div class="modal-nav" id="modalNav">
+      <button id="modalPrev" aria-label="Previous video">←</button>
+      <div class="modal-caption"><b id="modalTitle"></b><span id="modalCount"></span></div>
+      <button id="modalNext" aria-label="Next video">→</button>
+    </div>
   </div>
 
   <script src="works.js"></script>

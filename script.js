@@ -62,45 +62,97 @@
   /* ---------- Work grid ---------- */
   const grid = $("#workGrid");
   const works = typeof WORKS !== "undefined" ? WORKS : [];
+  const clients = typeof CLIENTS !== "undefined" ? CLIENTS : [];
 
   const ytId = (url) => {
     const m = String(url).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
     return m ? m[1] : null;
   };
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const placeholderHTML = (text = "Video coming soon") =>
+    `<div class="placeholder"><div class="placeholder-inner"><img src="mk-mark.png" alt="" /><p>${text}</p></div></div>`;
 
-  works.forEach((w, i) => {
-    const card = document.createElement("article");
-    card.className = "card reveal" + (w.vertical ? " vertical" : "");
-    card.dataset.category = w.category || "";
-    let media = "";
-    const hasMedia = w.video || w.youtube || w.link;
+  // Client names marquee
+  const cm = $("#clientMarquee");
+  if (cm && clients.length) {
+    const row = clients.map((c) => `${esc(c.name)} <i>✦</i> `).join("");
+    cm.innerHTML = `<span>${row}</span><span>${row}</span>`;
+  } else if (cm) cm.closest(".clients-strip").remove();
 
-    if (w.video) {
-      media = `<video src="${w.video}" ${w.poster ? `poster="${w.poster}"` : ""} muted loop playsinline preload="metadata"></video>`;
-    } else if (w.poster) {
-      media = `<img src="${w.poster}" alt="${w.title}" loading="lazy" />`;
-    } else if (w.youtube && ytId(w.youtube)) {
-      media = `<img src="https://i.ytimg.com/vi/${ytId(w.youtube)}/hqdefault.jpg" alt="${w.title}" loading="lazy" />`;
-    } else {
-      media = `<div class="placeholder"><div class="placeholder-inner"><img src="mk-mark.png" alt="" /><p>${hasMedia ? "Open project" : "Video coming soon"}</p></div></div>`;
+  // Lazy-load card videos when they come near the screen
+  const lazy = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      const v = en.target;
+      v.src = v.dataset.src + "#t=0.5";
+      lazy.unobserve(v);
+    });
+  }, { rootMargin: "300px" });
+
+  function mediaFor(item) {
+    if (item.video) {
+      return `<video data-src="${esc(item.video)}" ${item.poster ? `poster="${esc(item.poster)}"` : ""} muted loop playsinline preload="metadata"></video>`;
     }
+    if (item.poster) return `<img src="${esc(item.poster)}" alt="" loading="lazy" />`;
+    if (item.youtube && ytId(item.youtube)) return `<img src="https://i.ytimg.com/vi/${ytId(item.youtube)}/hqdefault.jpg" alt="" loading="lazy" />`;
+    return placeholderHTML(item.link ? "Open project" : "Video coming soon");
+  }
 
+  function makeCard({ category, label, title, badge, media, playable, onOpen }) {
+    const card = document.createElement("article");
+    card.className = "card reveal";
+    card.dataset.category = category;
     card.innerHTML = `
       ${media}
-      ${hasMedia ? `<span class="card-play">${w.link && !w.video && !w.youtube ? "↗" : "▶"}</span>` : ""}
+      <span class="card-play">▶</span>
       <div class="card-info">
-        <div><small>${w.client || ""}</small><h3>${w.title}</h3></div>
-        <span class="card-cat">${w.category || ""}</span>
+        <div><small>${esc(label)}</small><h3>${esc(title)}</h3></div>
+        <span class="card-cat">${esc(badge)}</span>
       </div>`;
-    if (hasMedia) card.dataset.cursor = w.link && !w.video && !w.youtube ? "Open" : "Play";
-
+    card.dataset.cursor = "Play";
     const vid = $("video", card);
     if (vid) {
-      card.addEventListener("mouseenter", () => vid.play().catch(() => {}));
-      card.addEventListener("mouseleave", () => { vid.pause(); });
+      lazy.observe(vid);
+      vid.addEventListener("error", () => {
+        vid.replaceWith(document.createRange().createContextualFragment(placeholderHTML()));
+        card.classList.add("missing");
+      });
+      card.addEventListener("mouseenter", () => vid.isConnected && vid.play().catch(() => {}));
+      card.addEventListener("mouseleave", () => vid.isConnected && vid.pause());
     }
-    card.addEventListener("click", () => openWork(w));
+    card.addEventListener("click", () => { if (!card.classList.contains("missing")) onOpen(); });
     grid.appendChild(card);
+  }
+
+  // One card per client company
+  clients.forEach((c) => {
+    const vids = (c.videos || []).filter(Boolean);
+    if (!vids.length) return;
+    const items = vids.map((v, i) => ({ video: v, title: `${c.name} — ${String(i + 1).padStart(2, "0")}` }));
+    makeCard({
+      category: "Clients",
+      label: "Client",
+      title: c.name,
+      badge: vids.length === 1 ? "1 video" : `${vids.length} videos`,
+      media: mediaFor({ video: vids[0], poster: c.poster }),
+      onOpen: () => openGallery(items, 0),
+    });
+  });
+
+  // Single works
+  works.forEach((w) => {
+    const sameCat = works.filter((x) => x.category === w.category);
+    makeCard({
+      category: w.category || "",
+      label: w.client || "",
+      title: w.title,
+      badge: w.category || "",
+      media: mediaFor(w),
+      onOpen: () => {
+        if (w.link && !w.video && !w.youtube) { window.open(w.link, "_blank", "noopener"); return; }
+        openGallery(sameCat, sameCat.indexOf(w));
+      },
+    });
   });
 
   $$("#filters button").forEach((btn) =>
@@ -112,19 +164,34 @@
     })
   );
 
-  /* ---------- Modal ---------- */
-  const modal = $("#modal"), body = $("#modalBody");
-  function openWork(w) {
-    if (w.link && !w.video && !w.youtube) { window.open(w.link, "_blank", "noopener"); return; }
+  /* ---------- Modal gallery ---------- */
+  const modal = $("#modal"), body = $("#modalBody"), mnav = $("#modalNav");
+  let list = [], idx = 0;
+
+  function render() {
+    const w = list[idx];
     if (w.video) {
-      body.innerHTML = `<video src="${w.video}" controls autoplay playsinline></video>`;
+      body.innerHTML = `<video src="${esc(w.video)}" controls autoplay playsinline></video>`;
+      $("video", body).addEventListener("error", () => (body.innerHTML = `<div class="modal-missing">${placeholderHTML()}</div>`));
     } else if (w.youtube && ytId(w.youtube)) {
       const vertical = w.vertical || /shorts\//.test(w.youtube);
       body.innerHTML = `<div class="yt${vertical ? " vertical" : ""}"><iframe src="https://www.youtube.com/embed/${ytId(w.youtube)}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>`;
-    } else return;
+    } else {
+      body.innerHTML = `<div class="modal-missing">${placeholderHTML()}</div>`;
+    }
+    $("#modalTitle").textContent = w.title || "";
+    $("#modalCount").textContent = list.length > 1 ? `${idx + 1} / ${list.length}` : "";
+    mnav.classList.toggle("single", list.length < 2);
+  }
+  function openGallery(items, start) {
+    list = items; idx = Math.max(0, start);
+    render();
     modal.classList.add("open");
     document.body.style.overflow = "hidden";
   }
+  const step = (d) => { if (list.length < 2) return; idx = (idx + d + list.length) % list.length; render(); };
+  $("#modalPrev").addEventListener("click", () => step(-1));
+  $("#modalNext").addEventListener("click", () => step(1));
   function closeModal() {
     modal.classList.remove("open");
     document.body.style.overflow = "";
@@ -132,7 +199,12 @@
   }
   $("#modalClose").addEventListener("click", closeModal);
   modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
-  addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+  addEventListener("keydown", (e) => {
+    if (!modal.classList.contains("open")) return;
+    if (e.key === "Escape") closeModal();
+    if (e.key === "ArrowRight") step(1);
+    if (e.key === "ArrowLeft") step(-1);
+  });
 
   /* ---------- Reveal on scroll ---------- */
   const io = new IntersectionObserver((entries) => {
