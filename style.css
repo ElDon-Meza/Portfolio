@@ -388,3 +388,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .card.summary .card-info h3 { font-size: clamp(30px, 3vw, 46px); }
 .card.summary .card-info small { color: var(--lime); }
 .card.summary .card-play { background: var(--lime); color: #000; border-color: var(--lime); }
+
+.collage.n1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.collage.n2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+.collage.n3 video:first-child { grid-column: 1 / -1; }

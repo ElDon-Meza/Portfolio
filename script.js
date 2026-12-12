@@ -128,24 +128,39 @@
     return card;
   }
 
-  // ONE "Clients" card (shown in All). Clicking it opens the list of companies.
-  const totalVids = clients.reduce((n, c) => n + (c.videos || []).filter(Boolean).length, 0);
-  if (clients.length) {
-    const covers = clients.slice(0, 4).map((c) => (c.videos || [])[0]).filter(Boolean);
+  // ONE card per category in the All view. Clicking it opens that category.
+  function summaryCard({ category, title, label, badge, covers }) {
+    if (!covers.length) return;
+    const n = Math.min(covers.length, 4);
     makeCard({
-      category: "Clients",
+      category,
       kind: "summary",
-      label: `${totalVids} videos`,
-      title: "Clients",
-      badge: `${clients.length} companies`,
-      media: `<div class="collage">${covers.map((v) => `<video data-src="${esc(v)}" muted loop playsinline preload="metadata"></video>`).join("")}</div>`,
+      label,
+      title,
+      badge,
+      media: `<div class="collage n${n}">${covers.slice(0, 4).map((v) => `<video data-src="${esc(v)}" muted loop playsinline preload="metadata"></video>`).join("")}</div>`,
       onOpen: () => {
-        $('#filters button[data-filter="Clients"]').click();
+        $(`#filters button[data-filter="${category}"]`).click();
         const top = $("#work").getBoundingClientRect().top + scrollY - 10;
         window.scrollTo({ top, behavior: "smooth" });
       },
     });
   }
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const totalVids = clients.reduce((n, c) => n + (c.videos || []).filter(Boolean).length, 0);
+  summaryCard({
+    category: "Clients", title: "Clients",
+    label: plural(totalVids, "video"), badge: plural(clients.length, "company").replace("companys", "companies"),
+    covers: clients.slice(0, 4).map((c) => (c.videos || [])[0]).filter(Boolean),
+  });
+  [["Brand Motion", "Concepts"], ["Reels", "Reels"], ["Playground", "Playground"]].forEach(([cat, title]) => {
+    const list = works.filter((w) => w.category === cat && w.video);
+    summaryCard({
+      category: cat, title,
+      label: "Collection", badge: plural(list.length, "video"),
+      covers: list.map((w) => w.video),
+    });
+  });
 
   // One card per client company (shown inside Clients)
   clients.forEach((c) => {
@@ -183,7 +198,7 @@
     $$(".card", grid).forEach((c) => {
       const k = c.dataset.kind;
       let show;
-      if (f === "All") show = k !== "client";
+      if (f === "All") show = k === "summary";
       else if (f === "Clients") show = k === "client";
       else show = c.dataset.category === f && k === "single";
       c.classList.toggle("hidden", !show);
