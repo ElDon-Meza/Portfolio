@@ -98,10 +98,12 @@
     return placeholderHTML(item.link ? "Open project" : "Video coming soon");
   }
 
-  function makeCard({ category, label, title, badge, media, playable, onOpen }) {
+  function makeCard({ category, label, title, badge, media, kind, onOpen }) {
     const card = document.createElement("article");
     card.className = "card reveal";
     card.dataset.category = category;
+    card.dataset.kind = kind || "single";
+    if (kind === "summary") card.classList.add("summary");
     card.innerHTML = `
       ${media}
       <span class="card-play">▶</span>
@@ -110,27 +112,49 @@
         <span class="card-cat">${esc(badge)}</span>
       </div>`;
     card.dataset.cursor = "Play";
-    const vid = $("video", card);
-    if (vid) {
+    const vids = $$("video", card);
+    vids.forEach((vid) => {
       lazy.observe(vid);
       vid.addEventListener("error", () => {
+        if (kind === "summary") { vid.style.visibility = "hidden"; return; }
         vid.replaceWith(document.createRange().createContextualFragment(placeholderHTML()));
         card.classList.add("missing");
       });
-      card.addEventListener("mouseenter", () => vid.isConnected && vid.play().catch(() => {}));
-      card.addEventListener("mouseleave", () => vid.isConnected && vid.pause());
-    }
+    });
+    card.addEventListener("mouseenter", () => vids.forEach((v) => v.isConnected && v.play().catch(() => {})));
+    card.addEventListener("mouseleave", () => vids.forEach((v) => v.isConnected && v.pause()));
     card.addEventListener("click", () => { if (!card.classList.contains("missing")) onOpen(); });
     grid.appendChild(card);
+    return card;
   }
 
-  // One card per client company
+  // ONE "Clients" card (shown in All). Clicking it opens the list of companies.
+  const totalVids = clients.reduce((n, c) => n + (c.videos || []).filter(Boolean).length, 0);
+  if (clients.length) {
+    const covers = clients.slice(0, 4).map((c) => (c.videos || [])[0]).filter(Boolean);
+    makeCard({
+      category: "Clients",
+      kind: "summary",
+      label: `${totalVids} videos`,
+      title: "Clients",
+      badge: `${clients.length} companies`,
+      media: `<div class="collage">${covers.map((v) => `<video data-src="${esc(v)}" muted loop playsinline preload="metadata"></video>`).join("")}</div>`,
+      onOpen: () => {
+        $('#filters button[data-filter="Clients"]').click();
+        const top = $("#work").getBoundingClientRect().top + scrollY - 10;
+        window.scrollTo({ top, behavior: "smooth" });
+      },
+    });
+  }
+
+  // One card per client company (shown inside Clients)
   clients.forEach((c) => {
     const vids = (c.videos || []).filter(Boolean);
     if (!vids.length) return;
     const items = vids.map((v, i) => ({ video: v, title: `${c.name} — ${String(i + 1).padStart(2, "0")}` }));
     makeCard({
       category: "Clients",
+      kind: "client",
       label: "Client",
       title: c.name,
       badge: vids.length === 1 ? "1 video" : `${vids.length} videos`,
@@ -155,14 +179,24 @@
     });
   });
 
+  function applyFilter(f) {
+    $$(".card", grid).forEach((c) => {
+      const k = c.dataset.kind;
+      let show;
+      if (f === "All") show = k !== "client";
+      else if (f === "Clients") show = k === "client";
+      else show = c.dataset.category === f && k === "single";
+      c.classList.toggle("hidden", !show);
+    });
+  }
   $$("#filters button").forEach((btn) =>
     btn.addEventListener("click", () => {
       $$("#filters button").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      const f = btn.dataset.filter;
-      $$(".card", grid).forEach((c) => c.classList.toggle("hidden", f !== "All" && c.dataset.category !== f));
+      applyFilter(btn.dataset.filter);
     })
   );
+  applyFilter("All");
 
   /* ---------- Modal gallery ---------- */
   const modal = $("#modal"), body = $("#modalBody"), mnav = $("#modalNav");

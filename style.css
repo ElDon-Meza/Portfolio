@@ -380,3 +380,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .modal-caption b { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(20px, 2.4vw, 30px); text-transform: uppercase; line-height: 1.1; }
 .modal-caption span { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; color: var(--lime); }
 @media (max-width: 560px) { .clients-strip { flex-direction: column; align-items: flex-start; gap: 10px; } .clients-marquee { width: 100%; } .card.vertical { aspect-ratio: 4 / 5; } }
+
+/* ---------- Single "Clients" card ---------- */
+.card.summary { border-color: rgba(220, 248, 1, 0.45); }
+.collage { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; background: #000; }
+.collage video { position: static; width: 100%; height: 100%; object-fit: cover; }
+.card.summary .card-info h3 { font-size: clamp(30px, 3vw, 46px); }
+.card.summary .card-info small { color: var(--lime); }
+.card.summary .card-play { background: var(--lime); color: #000; border-color: var(--lime); }
