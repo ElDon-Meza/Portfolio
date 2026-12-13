@@ -32,12 +32,13 @@
   /* ---------- Cursor ---------- */
   const cursor = $("#cursor"), cursorText = $("#cursorText");
   let mx = innerWidth / 2, my = innerHeight / 2, cx = mx, cy = my;
-  addEventListener("mousemove", (e) => { mx = e.clientX; my = e.clientY; });
-  (function loop() {
-    cx += (mx - cx) * 0.2; cy += (my - cy) * 0.2;
-    cursor.style.transform = `translate(${cx}px, ${cy}px) translate(-50%, -50%)`;
-    requestAnimationFrame(loop);
-  })();
+  let cursorRunning = false;
+  function cursorLoop() {
+    cx += (mx - cx) * 0.25; cy += (my - cy) * 0.25;
+    cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%)`;
+    if (Math.abs(mx - cx) > 0.3 || Math.abs(my - cy) > 0.3) requestAnimationFrame(cursorLoop); else cursorRunning = false;
+  }
+  addEventListener("mousemove", (e) => { mx = e.clientX; my = e.clientY; if (!cursorRunning) { cursorRunning = true; requestAnimationFrame(cursorLoop); } }, { passive: true });
   document.addEventListener("mouseover", (e) => {
     const labelled = e.target.closest("[data-cursor]");
     const hoverable = e.target.closest("a, button");
@@ -162,12 +163,15 @@
   // Lazy-load card videos when they come near the screen
   const lazy = new IntersectionObserver((entries) => {
     entries.forEach((en) => {
-      if (!en.isIntersecting) return;
       const v = en.target;
-      v.src = v.dataset.src + "#t=0.5";
-      lazy.unobserve(v);
+      if (en.isIntersecting) {
+        if (!v.getAttribute("src") && v.dataset.src) { v.src = v.dataset.src + "#t=0.5"; }
+      } else if (v.getAttribute("src") && !v.closest(".modal")) {
+        // far off screen: release the video so the page stays light
+        v.pause(); v.removeAttribute("src"); v.load();
+      }
     });
-  }, { rootMargin: "300px" });
+  }, { rootMargin: "350px 0px" });
 
   function mediaFor(item) {
     if (item.video) {
@@ -487,34 +491,41 @@
   /* --- 3. 3D tilt on cards (event delegation, so it covers filtered/re-rendered cards) --- */
   if (canHoverFine && !reduced) {
     let tiltEl = null;
-    document.addEventListener("mousemove", (e) => {
+    let tiltRaf = 0, tiltEv = null;
+    const tiltFrame = () => {
+      tiltRaf = 0; const e = tiltEv; if (!e) return;
       const card = e.target.closest && e.target.closest(".card");
       if (tiltEl && tiltEl !== card) { tiltEl.style.transform = ""; tiltEl.classList.remove("tilting"); tiltEl = null; }
       if (!card || !card.classList.contains("in")) return;
       const r = card.getBoundingClientRect();
       const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
       card.classList.add("tilting"); tiltEl = card;
-      card.style.transform = `perspective(900px) rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 9).toFixed(2)}deg) scale(1.02)`;
-    }, { passive: true });
+      card.style.transform = `perspective(900px) rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 9).toFixed(2)}deg)`;
+    };
+    document.addEventListener("mousemove", (e) => { tiltEv = e; if (!tiltRaf) tiltRaf = requestAnimationFrame(tiltFrame); }, { passive: true });
     document.addEventListener("mouseleave", () => { if (tiltEl) { tiltEl.style.transform = ""; tiltEl.classList.remove("tilting"); tiltEl = null; } });
   }
 
   /* --- 4. Marquees react to scroll speed (and reverse when you scroll up) --- */
   if (!reduced) {
     const tracks = $$(".marquee-track");
-    let lastY = scrollY, rate = 1, target = 1;
+    let lastY = scrollY, rate = 1, target = 1, mqRunning = false;
     const getAnims = () => tracks.flatMap((t) => t.getAnimations());
+    function mqLoop() {
+      target += (Math.sign(target) - target) * 0.05; // ease back to normal speed
+      rate += (target - rate) * 0.15;
+      const settled = Math.abs(rate - 1) < 0.02 && Math.abs(target - 1) < 0.02;
+      if (settled) rate = target = 1;
+      getAnims().forEach((a) => { try { a.playbackRate = rate; } catch (e) {} });
+      if (settled) mqRunning = false; else requestAnimationFrame(mqLoop);
+    }
     addEventListener("scroll", () => {
       const dy = scrollY - lastY; lastY = scrollY;
+      if (Math.abs(dy) < 2) return;
       const boost = Math.min(7, Math.abs(dy) * 0.35);
       target = dy < 0 ? -(1 + boost) : 1 + boost;
+      if (!mqRunning) { mqRunning = true; requestAnimationFrame(mqLoop); }
     }, { passive: true });
-    (function loop() {
-      target += (Math.sign(target) - target) * 0.04; // ease back to normal speed
-      rate += (target - rate) * 0.15;
-      if (Math.abs(rate - 1) > 0.01 || rate !== 1) getAnims().forEach((a) => { try { a.playbackRate = rate; } catch (e) {} });
-      requestAnimationFrame(loop);
-    })();
   }
 
   /* --- 5. Text decode (scrambled letters resolve into the real title) --- */
@@ -544,17 +555,30 @@
     $$(".nav-links a").forEach((a) => { const orig = a.textContent; a.addEventListener("mouseenter", () => { delete a.dataset.dec; a.textContent = orig; decode(a); }); });
   }
 
-  /* --- 6. Magnetic buttons --- */
+  /* --- 6. Magnetic buttons (only checks buttons that are on screen) --- */
   if (canHoverFine && !reduced) {
-    document.addEventListener("mousemove", (e) => {
-      $$(".btn, .filters button, .c-link, .modal-close").forEach((b) => {
-        const r = b.getBoundingClientRect();
-        const cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy;
+    const SEL = ".btn, .filters button, .c-link, .modal-close";
+    const visible = new Set();
+    const vio = new IntersectionObserver((es) => es.forEach((en) => { en.isIntersecting ? visible.add(en.target) : (visible.delete(en.target), (en.target.style.translate = "")); }));
+    const watch = () => $$(SEL).forEach((b) => { if (!b._mg) { b._mg = 1; vio.observe(b); } });
+    watch(); new MutationObserver(watch).observe($("#workGrid") || document.body, { childList: true });
+    let mgRaf = 0, mgEv = null;
+    const mgFrame = () => {
+      mgRaf = 0; const e = mgEv; if (!e) return;
+      const list = [...visible], rects = list.map((b) => b.getBoundingClientRect()); // read all first
+      list.forEach((b, i) => {
+        const r = rects[i], dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
         const near = Math.hypot(dx, dy) < Math.max(r.width, r.height) * 0.9;
-        b.style.translate = near ? `${(dx * 0.28).toFixed(1)}px ${(dy * 0.38).toFixed(1)}px` : "";
+        if (near) b.style.translate = `${(dx * 0.28).toFixed(1)}px ${(dy * 0.38).toFixed(1)}px`;
+        else if (b.style.translate) b.style.translate = "";
       });
-    }, { passive: true });
+    };
+    document.addEventListener("mousemove", (e) => { mgEv = e; if (!mgRaf) mgRaf = requestAnimationFrame(mgFrame); }, { passive: true });
   }
+
+  /* --- Pause CSS animations that are off screen --- */
+  const animIO = new IntersectionObserver((es) => es.forEach((en) => en.target.classList.toggle("offscreen", !en.isIntersecting)), { rootMargin: "100px" });
+  $$(".hero-bg-type, .marquee").forEach((el) => animIO.observe(el));
 
   /* --- 7. Live Egypt clock + online status --- */
   const clockEl = $("#clock"), statusEl = $("#status");
@@ -572,7 +596,7 @@
   /* ================= Round 3 ================= */
   /* --- Beat engine (synthesised in the browser: no audio file needed) --- */
   const beat = (() => {
-    let ctx, analyser, data, master, timer, nextT = 0, step = 0, on = false, raf = 0, level = 0;
+    let ctx, analyser, data, master, timer, nextT = 0, step = 0, on = false, raf = 0, level = 0, lastLevel = 0;
     const BPM = 108, spb = 60 / BPM / 2; // 8th notes
     function kick(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14); g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(g).connect(master); o.start(t); o.stop(t + 0.32); }
     function noise(t, dur, freq, vol) {
@@ -599,7 +623,7 @@
       let sum = 0; for (let i = 1; i < 8; i++) sum += data[i];
       const v = Math.min(1, Math.max(0, (sum / 7 / 255 - 0.35) * 2.2));
       level = Math.max(v, level * 0.88);
-      root.style.setProperty("--beat", level.toFixed(3));
+      if (Math.abs(level - lastLevel) > 0.02) { lastLevel = level; root.style.setProperty("--beat", level.toFixed(2)); }
       raf = requestAnimationFrame(loop);
     }
     return {
@@ -733,7 +757,7 @@
     }, { passive: true });
     function draw() {
       cx.clearRect(0, 0, innerWidth, innerHeight);
-      const col = getComputedStyle(root).getPropertyValue("--lime").trim() || "#dcf801";
+      const col = root.style.getPropertyValue("--lime").trim() || "#dcf801";
       pts = pts.filter((p) => (p.life -= 0.025) > 0);
       pts.forEach((p) => {
         cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.globalAlpha = p.life * 0.9;
