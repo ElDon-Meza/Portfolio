@@ -413,12 +413,159 @@
     step();
   }
 
-  /* ---------- Hero parallax ---------- */
-  const portrait = $(".portrait-img"), bgType = $(".hero-bg-type");
-  addEventListener("scroll", () => {
+  /* ---------- Hero: kinetic name + parallax ---------- */
+  const portrait = $(".portrait-img"), bgType = $(".hero-bg-type"), heroTitle = $(".hero-title");
+  // split the name into letters so each one can fly apart as you scroll
+  const letters = [];
+  $$(".hero-title .line > span").forEach((word, row) => {
+    const chars = [...word.textContent.trim()];
+    word.innerHTML = chars.map((ch) => `<i class="k" aria-hidden="true">${ch}</i>`).join("");
+    const els = $$(".k", word);
+    els.forEach((el, i) => letters.push({ el, row, off: i - (els.length - 1) / 2, wave: Math.sin(i * 1.7 + row * 2) }));
+  });
+  heroTitle.setAttribute("aria-label", "Moaa'z Khaled");
+  let heroRaf = 0;
+  const heroFrame = () => {
+    heroRaf = 0;
     const y = scrollY;
-    if (y > innerHeight) return;
-    if (document.body.classList.contains("loaded")) portrait.style.transform = `translateY(${y * 0.15}px)`;
+    if (y > innerHeight * 1.2) return;
+    const p = Math.min(1, y / (innerHeight * 0.65));
+    if (document.body.classList.contains("loaded")) portrait.style.transform = `translateY(${y * 0.15}px) scale(${1 + p * 0.12})`;
     bgType.style.transform = `translateY(${y * 0.3}px)`;
-  }, { passive: true });
+    if (reduced) return;
+    heroTitle.classList.toggle("flying", p > 0);
+    heroTitle.style.opacity = String(Math.max(0, 1 - p * 1.05));
+    letters.forEach(({ el, row, off, wave }) => {
+      const dir = row === 0 ? -1 : 1; // first word drifts up-left, second down-right
+      el.style.transform = p === 0 ? "" :
+        `translate(${off * p * 0.34 + dir * p * 0.5}em, ${dir * p * 0.28 + wave * p * 0.14}em) rotate(${off * p * 7}deg)`;
+    });
+  };
+  addEventListener("scroll", () => { if (!heroRaf) heroRaf = requestAnimationFrame(heroFrame); }, { passive: true });
+
+  /* ================= Extra tricks ================= */
+  const canHoverFine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  /* --- 1. Camera viewfinder (REC mode) --- */
+  const recBtn = $("#recBtn"), vfTime = $("#vfTime");
+  let recStart = 0, recTimer = 0;
+  const pad = (n, l = 2) => String(n).padStart(l, "0");
+  function setRec(on) {
+    document.body.classList.toggle("rec", on);
+    recBtn.setAttribute("aria-pressed", String(on));
+    clearInterval(recTimer);
+    if (on) {
+      recStart = performance.now();
+      const tick = () => {
+        const t = performance.now() - recStart, f = Math.floor((t % 1000) / 1000 * 24), s = Math.floor(t / 1000);
+        vfTime.textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}:${pad(f)}`;
+      };
+      tick(); recTimer = setInterval(tick, 41);
+    }
+  }
+  recBtn.addEventListener("click", () => setRec(!document.body.classList.contains("rec")));
+  addEventListener("keydown", (e) => {
+    if ((e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) setRec(!document.body.classList.contains("rec"));
+  });
+
+  /* --- 2. Accent colour switcher --- */
+  const root = document.documentElement;
+  function setAccent(hex) {
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    root.style.setProperty("--lime", hex);
+    root.style.setProperty("--lime-dim", `rgba(${r},${g},${b},0.14)`);
+    $$("#swatches button").forEach((x) => x.classList.toggle("on", x.dataset.c === hex));
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = "#0a0a0a";
+    lsSet("mk-accent", hex);
+  }
+  $$("#swatches button").forEach((b) => b.addEventListener("click", () => setAccent(b.dataset.c)));
+  const saved = lsGet("mk-accent");
+  if (saved && /^#[0-9a-f]{6}$/i.test(saved)) setAccent(saved);
+
+  /* --- 3. 3D tilt on cards (event delegation, so it covers filtered/re-rendered cards) --- */
+  if (canHoverFine && !reduced) {
+    let tiltEl = null;
+    document.addEventListener("mousemove", (e) => {
+      const card = e.target.closest && e.target.closest(".card");
+      if (tiltEl && tiltEl !== card) { tiltEl.style.transform = ""; tiltEl.classList.remove("tilting"); tiltEl = null; }
+      if (!card || !card.classList.contains("in")) return;
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+      card.classList.add("tilting"); tiltEl = card;
+      card.style.transform = `perspective(900px) rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 9).toFixed(2)}deg) scale(1.02)`;
+    }, { passive: true });
+    document.addEventListener("mouseleave", () => { if (tiltEl) { tiltEl.style.transform = ""; tiltEl.classList.remove("tilting"); tiltEl = null; } });
+  }
+
+  /* --- 4. Marquees react to scroll speed (and reverse when you scroll up) --- */
+  if (!reduced) {
+    const tracks = $$(".marquee-track");
+    let lastY = scrollY, rate = 1, target = 1;
+    const getAnims = () => tracks.flatMap((t) => t.getAnimations());
+    addEventListener("scroll", () => {
+      const dy = scrollY - lastY; lastY = scrollY;
+      const boost = Math.min(7, Math.abs(dy) * 0.35);
+      target = dy < 0 ? -(1 + boost) : 1 + boost;
+    }, { passive: true });
+    (function loop() {
+      target += (Math.sign(target) - target) * 0.04; // ease back to normal speed
+      rate += (target - rate) * 0.15;
+      if (Math.abs(rate - 1) > 0.01 || rate !== 1) getAnims().forEach((a) => { try { a.playbackRate = rate; } catch (e) {} });
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  /* --- 5. Text decode (scrambled letters resolve into the real title) --- */
+  if (!reduced) {
+    const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$";
+    const decode = (el) => {
+      if (el.dataset.dec) return; el.dataset.dec = "1";
+      const nodes = []; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) if (w.currentNode.nodeValue.trim()) nodes.push({ n: w.currentNode, t: w.currentNode.nodeValue });
+      const total = nodes.reduce((a, x) => a + x.t.length, 0), dur = 900, t0 = performance.now();
+      (function step(now) {
+        const p = Math.min(1, (now - t0) / dur); let done = 0;
+        nodes.forEach((x) => {
+          x.n.nodeValue = [...x.t].map((ch, i) => {
+            if (ch === " " || ch === "\n") return ch;
+            const at = (done + i) / total * 0.6; // letters lock in left to right
+            return p >= at + 0.4 ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+          }).join("");
+          done += x.t.length;
+        });
+        if (p < 1) requestAnimationFrame(step); else nodes.forEach((x) => (x.n.nodeValue = x.t));
+      })(t0);
+    };
+    const decIO = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { decode(en.target); decIO.unobserve(en.target); } }), { threshold: 0.6 });
+    $$(".section-title, .contact-title, .big-statement").forEach((el) => decIO.observe(el));
+    // nav links scramble on hover
+    $$(".nav-links a").forEach((a) => { const orig = a.textContent; a.addEventListener("mouseenter", () => { delete a.dataset.dec; a.textContent = orig; decode(a); }); });
+  }
+
+  /* --- 6. Magnetic buttons --- */
+  if (canHoverFine && !reduced) {
+    document.addEventListener("mousemove", (e) => {
+      $$(".btn, .filters button, .c-link, .modal-close").forEach((b) => {
+        const r = b.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy;
+        const near = Math.hypot(dx, dy) < Math.max(r.width, r.height) * 0.9;
+        b.style.translate = near ? `${(dx * 0.28).toFixed(1)}px ${(dy * 0.38).toFixed(1)}px` : "";
+      });
+    }, { passive: true });
+  }
+
+  /* --- 7. Live Egypt clock + online status --- */
+  const clockEl = $("#clock"), statusEl = $("#status");
+  function tickClock() {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+    const hh = +parts.find((p) => p.type === "hour").value % 24, mm = parts.find((p) => p.type === "minute").value;
+    const h12 = hh % 12 || 12;
+    clockEl.textContent = `${h12}:${mm} ${hh < 12 ? "AM" : "PM"}`;
+    const online = hh >= 10 && hh < 23;
+    statusEl.textContent = online ? "Online now" : "Offline · replying in the morning";
+    statusEl.classList.toggle("off", !online);
+  }
+  tickClock(); setInterval(tickClock, 15000);
 })();

@@ -84,7 +84,7 @@
       </div>
 
       <div class="hero-bottom">
-        <span>Mansoura, Egypt</span>
+        <span class="local">Mansoura, Egypt · <b id="clock">--:--</b> · <em id="status" class="status">Online</em></span>
         <span class="scroll-hint">Scroll <i></i></span>
         <span>Portfolio © <span class="year"></span></span>
       </div>
@@ -287,6 +287,27 @@
       <a href="#top">Back to top ↑</a>
     </div>
   </footer>
+
+  <!-- Camera viewfinder (REC mode) -->
+  <div class="vf" id="viewfinder" aria-hidden="true">
+    <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+    <i class="g g1"></i><i class="g g2"></i><i class="g g3"></i><i class="g g4"></i>
+    <div class="vf-top"><span class="vf-rec"><b></b> REC</span><span id="vfTime">00:00:00:00</span></div>
+    <div class="vf-side"><span>ISO 800</span><span>24 FPS</span><span>4K</span><span>f/1.8</span></div>
+    <div class="vf-cross"></div>
+    <div class="vf-bat">▮▮▮▯</div>
+  </div>
+
+  <!-- Dock: REC mode + accent colours -->
+  <div class="dock" id="dock">
+    <button class="dock-rec" id="recBtn" aria-pressed="false" title="Camera mode (R)"><b></b> REC</button>
+    <div class="swatches" id="swatches" role="group" aria-label="Accent colour">
+      <button data-c="#dcf801" class="on" aria-label="Lime" style="--s:#dcf801"></button>
+      <button data-c="#00e5ff" aria-label="Cyan" style="--s:#00e5ff"></button>
+      <button data-c="#ff7a1a" aria-label="Orange" style="--s:#ff7a1a"></button>
+      <button data-c="#ff3d9a" aria-label="Pink" style="--s:#ff3d9a"></button>
+    </div>
+  </div>
 
   <!-- Editing timeline -->
   <div class="timeline" id="timeline" aria-hidden="true"></div>
