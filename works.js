@@ -48,3 +48,18 @@ const WORKS = [
   { title: "Experiment 07", category: "Playground", client: "Personal", video: "playground-7.mp4" },
   { title: "Experiment 08", category: "Playground", client: "Personal", video: "playground-8.mp4" },
 ];
+
+/* =====================================================================
+   BEFORE / AFTER SLIDER
+   =====================================================================
+   after  = your finished video (file name on GitHub)
+   before = your RAW / original footage of the same video.
+            Leave before: "" until you upload raw footage - then the
+            slider honestly shows "Flat look" vs "Final look" using the
+            finished video with the colour taken out.
+   Add more { ... } lines for more comparisons (tabs appear by themselves).
+   ===================================================================== */
+const BEFORE_AFTER = [
+  { title: "Sony concept ad",     before: "", after: "concept-sony.mp4" },
+  { title: "Galaxy S26 concept",  before: "", after: "concept-samsung-s26.mp4" },
+];

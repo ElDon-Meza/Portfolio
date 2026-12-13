@@ -568,4 +568,181 @@
     statusEl.classList.toggle("off", !online);
   }
   tickClock(); setInterval(tickClock, 15000);
+
+  /* ================= Round 3 ================= */
+  /* --- Beat engine (synthesised in the browser: no audio file needed) --- */
+  const beat = (() => {
+    let ctx, analyser, data, master, timer, nextT = 0, step = 0, on = false, raf = 0, level = 0;
+    const BPM = 108, spb = 60 / BPM / 2; // 8th notes
+    function kick(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14); g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(g).connect(master); o.start(t); o.stop(t + 0.32); }
+    function noise(t, dur, freq, vol) {
+      const b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = b; f.type = "highpass"; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      s.connect(f).connect(g).connect(master); s.start(t);
+    }
+    function bass(t, hz) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sawtooth"; o.frequency.value = hz; const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 380; g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + spb * 1.7); o.connect(f).connect(g).connect(master); o.start(t); o.stop(t + spb * 2); }
+    const line = [55, 0, 55, 0, 65.4, 0, 49, 0, 55, 0, 55, 0, 73.4, 0, 65.4, 0];
+    function schedule() {
+      while (nextT < ctx.currentTime + 0.25) {
+        const i = step % 16;
+        if (i % 4 === 0) kick(nextT);
+        if (i % 4 === 2) noise(nextT, 0.05, 7000, 0.22);        // hat
+        if (i === 4 || i === 12) noise(nextT, 0.16, 1800, 0.35); // snare-ish
+        if (line[i]) bass(nextT, line[i]);
+        nextT += spb; step++;
+      }
+    }
+    function loop() {
+      analyser.getByteFrequencyData(data);
+      let sum = 0; for (let i = 1; i < 8; i++) sum += data[i];
+      const v = Math.min(1, Math.max(0, (sum / 7 / 255 - 0.35) * 2.2));
+      level = Math.max(v, level * 0.88);
+      root.style.setProperty("--beat", level.toFixed(3));
+      raf = requestAnimationFrame(loop);
+    }
+    return {
+      get on() { return on; },
+      start() {
+        if (on) return;
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        if (!ctx) { ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.55; analyser = ctx.createAnalyser(); analyser.fftSize = 256; data = new Uint8Array(analyser.frequencyBinCount); master.connect(analyser); analyser.connect(ctx.destination); }
+        ctx.resume(); on = true; step = 0; nextT = ctx.currentTime + 0.05;
+        timer = setInterval(schedule, 60); loop();
+        document.body.classList.add("beating");
+      },
+      stop() {
+        if (!on) return; on = false; clearInterval(timer); cancelAnimationFrame(raf);
+        document.body.classList.remove("beating"); root.style.setProperty("--beat", "0");
+        if (ctx) ctx.suspend();
+      },
+    };
+  })();
+  const sndBtn = $("#sndBtn");
+  const syncSnd = () => sndBtn.setAttribute("aria-pressed", String(beat.on));
+  sndBtn.addEventListener("click", () => { beat.on ? beat.stop() : beat.start(); syncSnd(); });
+
+  /* --- 3. Showreel --- */
+  const reel = $("#reel"), rA = $("#reelA"), rB = $("#reelB"), rBars = $("#reelBars");
+  const CLIP = 2.8;
+  const reelClips = [];
+  clients.forEach((c) => { if (c.videos && c.videos[0]) reelClips.push({ src: c.videos[0], client: "Client", title: c.name }); });
+  works.forEach((w) => { if (w.video && /^(concept|reel-)/.test(w.video)) reelClips.push({ src: w.video, client: w.client, title: w.title }); });
+  works.filter((w) => w.category === "Playground" && w.video).slice(0, 2).forEach((w) => reelClips.push({ src: w.video, client: w.client, title: w.title }));
+  let reelIdx = 0, reelTimer = 0, reelStart = 0, reelRaf = 0, reelOpen = false, reelBeatWasOn = false, front = rA, back = rB;
+  function reelPlay(i) {
+    if (!reelOpen) return;
+    if (i >= reelClips.length) { closeReel(); return; }
+    reelIdx = i; const clip = reelClips[i];
+    const next = back; // preload into hidden element
+    const go = () => {
+      if (!reelOpen || reelIdx !== i) return;
+      next.currentTime = 0.4; next.play().catch(() => {});
+      front.classList.remove("on"); front.pause(); next.classList.add("on");
+      back = front; front = next;
+      $("#reelClient").textContent = clip.client; $("#reelTitle").textContent = clip.title;
+      reelStart = performance.now();
+      $$("#reelBars i").forEach((b, k) => { b.firstChild.style.width = k < i ? "100%" : "0"; });
+      clearTimeout(reelTimer); reelTimer = setTimeout(() => reelPlay(i + 1), CLIP * 1000);
+    };
+    let moved = false; const once = () => { if (!moved) { moved = true; go(); } };
+    next.onerror = () => { if (!moved) { moved = true; reelPlay(i + 1); } };
+    next.onloadeddata = once;
+    next.src = clip.src; next.load();
+    setTimeout(() => { if (!moved && reelOpen && reelIdx === i) { moved = true; reelPlay(i + 1); } }, 6000); // too slow / missing: skip
+  }
+  function reelTick() {
+    if (!reelOpen) return;
+    const k = Math.min(1, (performance.now() - reelStart) / (CLIP * 1000));
+    const cur = rBars.children[reelIdx]; if (cur) cur.firstChild.style.width = (k * 100) + "%";
+    reelRaf = requestAnimationFrame(reelTick);
+  }
+  function openReel() {
+    if (!reelClips.length) return;
+    reelOpen = true; reelBeatWasOn = beat.on; beat.start(); syncSnd();
+    rBars.innerHTML = reelClips.map(() => "<i><b></b></i>").join("");
+    reel.classList.add("open"); reel.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
+    reelPlay(0); reelStart = performance.now(); cancelAnimationFrame(reelRaf); reelTick();
+  }
+  function closeReel() {
+    if (!reelOpen) return; reelOpen = false; clearTimeout(reelTimer); cancelAnimationFrame(reelRaf);
+    reel.classList.remove("open"); reel.setAttribute("aria-hidden", "true"); document.body.style.overflow = "";
+    [rA, rB].forEach((v) => { v.pause(); v.onerror = v.onloadeddata = null; });
+    if (!reelBeatWasOn) { beat.stop(); syncSnd(); }
+  }
+  $("#reelBtn").addEventListener("click", openReel);
+  $("#reelClose").addEventListener("click", closeReel);
+  $("#reelSkip").addEventListener("click", () => { clearTimeout(reelTimer); reelPlay(reelIdx + 1); });
+  addEventListener("keydown", (e) => {
+    if (!reelOpen) return;
+    if (e.key === "Escape") closeReel();
+    if (e.key === "ArrowRight") { clearTimeout(reelTimer); reelPlay(reelIdx + 1); }
+  });
+
+  /* --- 1. Before / After slider --- */
+  const BA = typeof BEFORE_AFTER !== "undefined" ? BEFORE_AFTER : [];
+  const baSec = $("#compare");
+  if (!BA.length) baSec.remove(); else {
+    const stage = $("#baStage"), tabs = $("#baTabs"), note = $("#baNote");
+    let cur = 0, vA, vB, loaded = false;
+    const setP = (pct) => { pct = Math.min(100, Math.max(0, pct)); stage.style.setProperty("--p", pct + "%"); handle.setAttribute("aria-valuenow", Math.round(pct)); };
+    stage.innerHTML = `<video class="ba-v" muted loop playsinline preload="metadata"></video><div class="ba-clip"><video class="ba-v" muted loop playsinline preload="metadata"></video></div><span class="ba-lab l"></span><span class="ba-lab r"></span><div class="ba-handle" tabindex="0" role="slider" aria-label="Before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i>◂ ▸</i></div>`;
+    const handle = $(".ba-handle", stage), vids = $$("video", stage), labL = $(".ba-lab.l", stage), labR = $(".ba-lab.r", stage);
+    [vA, vB] = vids;
+    function show(i) {
+      cur = i; const it = BA[i], real = !!it.before;
+      vB.classList.toggle("flat", !real);
+      labL.textContent = real ? "Before" : "Flat look"; labR.textContent = real ? "After" : "Final look";
+      note.textContent = real ? `${it.title} — raw footage vs the finished edit.` : `${it.title} — the same video with the grade and colour removed, to show what the finish adds.`;
+      vA.src = it.after; vB.src = it.before || it.after;
+      [vA, vB].forEach((v) => { v.currentTime = 0; if (loaded) v.play().catch(() => {}); });
+      $$("button", tabs).forEach((b, k) => b.classList.toggle("active", k === i));
+    }
+    tabs.innerHTML = BA.length > 1 ? BA.map((b, k) => `<button>${esc(b.title)}</button>`).join("") : "";
+    $$("button", tabs).forEach((b, k) => b.addEventListener("click", () => show(k)));
+    // keep both clips frame-locked
+    vA.addEventListener("timeupdate", () => { if (Math.abs(vB.currentTime - vA.currentTime) > 0.12) vB.currentTime = vA.currentTime; });
+    let dragging = false, touched = false;
+    const fromEvent = (e) => { const r = stage.getBoundingClientRect(); setP(((e.clientX - r.left) / r.width) * 100); };
+    stage.addEventListener("pointerdown", (e) => { dragging = true; touched = true; stage.setPointerCapture(e.pointerId); fromEvent(e); });
+    stage.addEventListener("pointermove", (e) => { if (dragging || (e.pointerType === "mouse" && !e.buttons && canHoverFine)) { touched = true; fromEvent(e); } });
+    stage.addEventListener("pointerup", () => { dragging = false; });
+    handle.addEventListener("keydown", (e) => { const v = parseFloat(stage.style.getPropertyValue("--p")) || 50; if (e.key === "ArrowLeft") setP(v - 4); if (e.key === "ArrowRight") setP(v + 4); touched = true; });
+    show(0);
+    new IntersectionObserver((es, o) => es.forEach((en) => {
+      if (en.isIntersecting && !loaded) {
+        loaded = true; [vA, vB].forEach((v) => v.play().catch(() => {}));
+        if (!reduced) { const t0 = performance.now(); (function sweep(n) { if (touched) return; const k = Math.min(1, (n - t0) / 2400); setP(50 + Math.sin(k * Math.PI * 2) * 30 * (1 - k * 0.3)); if (k < 1) requestAnimationFrame(sweep); else setP(50); })(t0); }
+      }
+      if (!en.isIntersecting) [vA, vB].forEach((v) => v.pause()); else if (loaded) [vA, vB].forEach((v) => v.play().catch(() => {}));
+    }), { threshold: 0.35 }).observe(stage);
+    vA.addEventListener("error", () => { note.textContent = "Video coming soon — upload the file named in works.js."; });
+  }
+
+  /* --- 5. Cursor trail: little film frames that follow the mouse --- */
+  if (canHoverFine && !reduced) {
+    const cv = $("#trail"), cx = cv.getContext("2d"); let W = 0, H = 0, pts = [], running = false;
+    const fit = () => { const d = Math.min(2, devicePixelRatio || 1); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); };
+    fit(); addEventListener("resize", fit);
+    let lx = -1, ly = -1;
+    addEventListener("mousemove", (e) => {
+      if (lx < 0) { lx = e.clientX; ly = e.clientY; }
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      if (Math.hypot(dx, dy) > 26) { pts.push({ x: e.clientX, y: e.clientY, a: Math.atan2(dy, dx), life: 1 }); lx = e.clientX; ly = e.clientY; if (!running) { running = true; requestAnimationFrame(draw); } }
+    }, { passive: true });
+    function draw() {
+      cx.clearRect(0, 0, innerWidth, innerHeight);
+      const col = getComputedStyle(root).getPropertyValue("--lime").trim() || "#dcf801";
+      pts = pts.filter((p) => (p.life -= 0.025) > 0);
+      pts.forEach((p) => {
+        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.globalAlpha = p.life * 0.9;
+        const w = 22 * (0.5 + p.life * 0.5), h = 15 * (0.5 + p.life * 0.5);
+        cx.strokeStyle = col; cx.lineWidth = 1.5; cx.strokeRect(-w / 2, -h / 2, w, h);
+        cx.fillStyle = col; for (let k = -1; k <= 1; k += 2) { cx.fillRect(-w / 2 + 3, k * (h / 2 - 2.5) - 1, 3, 2); cx.fillRect(w / 2 - 6, k * (h / 2 - 2.5) - 1, 3, 2); }
+        cx.restore();
+      });
+      if (pts.length) requestAnimationFrame(draw); else { running = false; cx.clearRect(0, 0, innerWidth, innerHeight); }
+    }
+  }
 })();

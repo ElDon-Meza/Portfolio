@@ -71,6 +71,7 @@
           <div class="hero-actions reveal">
             <a href="#work" class="btn btn-lime" data-cursor="Watch">See my work</a>
             <a href="#contact" class="btn btn-ghost">Get in touch</a>
+            <button class="btn btn-reel" id="reelBtn" data-cursor="Play">▶ Showreel</button>
           </div>
         </div>
 
@@ -140,6 +141,15 @@
         <div class="marquee clients-marquee"><div class="marquee-track slow" id="clientMarquee"></div></div>
       </div>
       <div class="work-grid" id="workGrid"></div>
+    </section>
+
+    <!-- BEFORE / AFTER -->
+    <section class="section ba" id="compare">
+      <div class="section-label reveal">The edit makes the difference</div>
+      <h2 class="section-title reveal">BEFORE <span class="lime">/ AFTER</span></h2>
+      <div class="ba-tabs" id="baTabs"></div>
+      <div class="ba-stage reveal" id="baStage" data-cursor="Drag"></div>
+      <p class="ba-note" id="baNote"></p>
     </section>
 
     <!-- SERVICES -->
@@ -301,12 +311,26 @@
   <!-- Dock: REC mode + accent colours -->
   <div class="dock" id="dock">
     <button class="dock-rec" id="recBtn" aria-pressed="false" title="Camera mode (R)"><b></b> REC</button>
+    <button class="dock-rec dock-snd" id="sndBtn" aria-pressed="false" title="Beat on / off">♪ SOUND</button>
     <div class="swatches" id="swatches" role="group" aria-label="Accent colour">
       <button data-c="#dcf801" class="on" aria-label="Lime" style="--s:#dcf801"></button>
       <button data-c="#00e5ff" aria-label="Cyan" style="--s:#00e5ff"></button>
       <button data-c="#ff7a1a" aria-label="Orange" style="--s:#ff7a1a"></button>
       <button data-c="#ff3d9a" aria-label="Pink" style="--s:#ff3d9a"></button>
     </div>
+  </div>
+
+  <canvas id="trail" aria-hidden="true"></canvas>
+
+  <!-- Showreel -->
+  <div class="reel" id="reel" aria-hidden="true">
+    <div class="reel-flash"></div>
+    <video id="reelA" class="reel-v on" muted playsinline preload="auto"></video>
+    <video id="reelB" class="reel-v" muted playsinline preload="auto"></video>
+    <div class="reel-bars" id="reelBars"></div>
+    <div class="reel-cap"><small id="reelClient"></small><b id="reelTitle"></b></div>
+    <button class="reel-skip" id="reelSkip" aria-label="Next clip">Next ▸</button>
+    <button class="modal-close" id="reelClose" aria-label="Close showreel">✕</button>
   </div>
 
   <!-- Editing timeline -->
