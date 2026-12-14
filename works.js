@@ -64,29 +64,3 @@ const BEFORE_AFTER = [
   { title: "Sony concept ad",     before: "", after: "concept-sony.mp4" },
   { title: "Galaxy S26 concept",  before: "", after: "concept-samsung-s26.mp4" },
 ];
-
-/* =====================================================================
-   FOLDERS (automatic - you don't need to touch this)
-   Videos on GitHub live in folders so the repo stays tidy:
-     videos/clients/     company videos   (smb-express-1.mp4 ...)
-     videos/concepts/    concept-*.mp4
-     videos/reels/       reel-*.mp4
-     videos/playground/  playground-*.mp4
-     videos/             anything else (e.g. raw footage for Before/After)
-   Write file names above WITHOUT a folder; this adds the folder for you.
-   ===================================================================== */
-(function () {
-  const clientFiles = new Set();
-  CLIENTS.forEach((c) => c.videos.forEach((v) => clientFiles.add(v)));
-  const dir = (n) => {
-    if (!n || /^(https?:)?\//.test(n) || n.includes("/")) return n;
-    if (clientFiles.has(n)) return "videos/clients/" + n;
-    if (n.startsWith("concept-")) return "videos/concepts/" + n;
-    if (n.startsWith("reel-")) return "videos/reels/" + n;
-    if (n.startsWith("playground-")) return "videos/playground/" + n;
-    return "videos/" + n;
-  };
-  CLIENTS.forEach((c) => { c.videos = c.videos.map(dir); });
-  WORKS.forEach((w) => { if (w.video) w.video = dir(w.video); });
-  BEFORE_AFTER.forEach((b) => { b.before = dir(b.before); b.after = dir(b.after); });
-})();
