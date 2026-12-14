@@ -326,16 +326,26 @@
     body.innerHTML = `<div class="phone"><span class="phone-notch"></span><div class="phone-feed" id="phoneFeed">${list.map((w, i) =>
       `<div class="phone-slide" data-i="${i}">${w.video ? `<video data-src="${esc(w.video)}" loop playsinline muted preload="metadata"></video>` : placeholderHTML()}<div class="phone-cap"><b>${esc(w.title)}</b><span>${esc(w.client || "")}</span></div></div>`).join("")}</div><button class="phone-sound" id="phoneSound" type="button">Sound off</button><span class="phone-home"></span></div>`;
     const feed = $("#phoneFeed"), slides = $$(".phone-slide", feed);
-    let soundOn = false;
+    let soundOn = false, jumpDone = false;
+    const jumped = () => jumpDone;
     const load = (i) => [i - 1, i, i + 1].forEach((k) => {
       const v = slides[k] && $("video", slides[k]);
-      if (v && !v.src) v.src = v.dataset.src;
+      if (v && !v.getAttribute("src")) {
+        v.addEventListener("error", () => {
+          // missing / broken file: show "coming soon" instead of a black slide
+          const slide = v.closest(".phone-slide");
+          v.replaceWith(document.createRange().createContextualFragment(placeholderHTML("Video coming soon")));
+          slide.classList.add("missing");
+        }, { once: true });
+        v.src = v.dataset.src;
+      }
     });
     if (phoneIO) phoneIO.disconnect();
     phoneIO = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
         const v = $("video", en.target);
         if (en.isIntersecting && en.intersectionRatio > 0.6) {
+          if (!jumped()) return;
           idx = +en.target.dataset.i; load(idx); updateCaption();
           if (v) { v.muted = !soundOn; v.play().catch(() => {}); }
         } else if (v) v.pause();
@@ -349,7 +359,15 @@
       e.currentTarget.textContent = soundOn ? "Sound on" : "Sound off";
     });
     load(idx);
-    setTimeout(() => { feed.scrollTop = idx * feed.clientHeight; }, 60);
+    // jump to the reel that was clicked (retry until the phone frame has its real size)
+    const target = idx; let tries = 0;
+    feed.style.scrollBehavior = "auto";
+    (function jump() {
+      const h = feed.clientHeight;
+      if (h > 0) feed.scrollTop = target * h;
+      if ((h === 0 || Math.abs(feed.scrollTop - target * h) > 2) && tries++ < 40) requestAnimationFrame(jump);
+      else { jumpDone = true; idx = target; load(idx); updateCaption(); const v = $("video", slides[target]); if (v) { v.muted = !soundOn; v.play().catch(() => {}); } }
+    })();
   }
 
   function render() {
@@ -652,7 +670,7 @@
   const CLIP = 2.8;
   const reelClips = [];
   clients.forEach((c) => { if (c.videos && c.videos[0]) reelClips.push({ src: c.videos[0], client: "Client", title: c.name }); });
-  works.forEach((w) => { if (w.video && /^(concept|reel-)/.test(w.video)) reelClips.push({ src: w.video, client: w.client, title: w.title }); });
+  works.forEach((w) => { if (w.video && (w.category === "Brand Motion" || w.category === "Reels")) reelClips.push({ src: w.video, client: w.client, title: w.title }); });
   works.filter((w) => w.category === "Playground" && w.video).slice(0, 2).forEach((w) => reelClips.push({ src: w.video, client: w.client, title: w.title }));
   let reelIdx = 0, reelTimer = 0, reelStart = 0, reelRaf = 0, reelOpen = false, reelBeatWasOn = false, front = rA, back = rB;
   function reelPlay(i) {
