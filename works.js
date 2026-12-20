@@ -31,6 +31,7 @@ const CLIENTS = [
 
 const WORKS = [
   // ---- Brand Motion (concept ads) ----
+  { title: "RIVO Coffee — Your Coffee. Your DNA.", category: "Brand Motion", client: "RIVO Coffee", video: "rivo-coffee-ad.mp4" },
   { title: "Sony — Concept Ad",              category: "Brand Motion", client: "Concept · Personal project", video: "concept-sony.mp4" },
   { title: "Galaxy S26 Burgundy — Concept",  category: "Brand Motion", client: "Concept · Personal project", video: "concept-samsung-s26.mp4" },
 
