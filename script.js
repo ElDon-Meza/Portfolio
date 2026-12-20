@@ -314,6 +314,23 @@
   );
   applyFilter("All");
 
+  /* ---------- Client spotlight ---------- */
+  const spot = $("#spotGrid");
+  if (spot && typeof FEATURED !== "undefined") FEATURED.forEach((f) => {
+    const c = clients.find((x) => x.name === f.name);
+    if (!c) return;
+    const vids = c.videos.filter(Boolean), items = vids.map((v, i) => ({ video: v, title: `${c.name} — ${String(i + 1).padStart(2, "0")}` }));
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "spot reveal"; el.dataset.cursor = "Watch";
+    el.innerHTML = `<div class="spot-media">${mediaFor({ video: f.cover || vids[0] })}<span class="card-play">▶</span></div><small>${esc(f.kind)} · ${plural(vids.length, "video")}</small><h3>${esc(c.name)}</h3><p>${esc(f.text)}</p>`;
+    const v = $("video", el);
+    lazy.observe(v);
+    el.addEventListener("mouseenter", () => v.play().catch(() => {}));
+    el.addEventListener("mouseleave", () => v.pause());
+    el.addEventListener("click", () => openGallery(items, Math.max(0, vids.indexOf(f.cover))));
+    spot.appendChild(el);
+  });
+
   /* ---------- Modal gallery ---------- */
   const modal = $("#modal"), body = $("#modalBody"), mnav = $("#modalNav");
   let list = [], idx = 0, phoneMode = false, phoneIO = null;
@@ -606,7 +623,7 @@
     const h12 = hh % 12 || 12;
     clockEl.textContent = `${h12}:${mm} ${hh < 12 ? "AM" : "PM"}`;
     const online = hh >= 10 && hh < 23;
-    statusEl.textContent = online ? "Online now" : "Offline · replying in the morning";
+    statusEl.textContent = online ? "Online now" : "Usually replies within a day";
     statusEl.classList.toggle("off", !online);
   }
   tickClock(); setInterval(tickClock, 15000);

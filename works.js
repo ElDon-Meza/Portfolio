@@ -35,19 +35,19 @@ const WORKS = [
   { title: "Galaxy S26 Burgundy — Concept",  category: "Brand Motion", client: "Concept · Personal project", video: "concept-samsung-s26.mp4" },
 
   // ---- Reels ----
-  { title: "Reel 01", category: "Reels", client: "My Reels", video: "reel-1.mp4" },
-  { title: "Reel 02", category: "Reels", client: "My Reels", video: "reel-2.mp4" },
-  { title: "Reel 03", category: "Reels", client: "My Reels", video: "reel-3.mp4" },
+  { title: "NVIDIA — Powering What Comes Next", category: "Reels", client: "My Reels · Motion explainer", video: "reel-1.mp4" },
+  { title: "Anthropic in Numbers — Arabic", category: "Reels", client: "My Reels · Data explainer", video: "reel-2.mp4" },
+  { title: "Anthropic — IPO by the Numbers", category: "Reels", client: "My Reels · Data explainer", video: "reel-3.mp4" },
 
   // ---- Playground ----
-  { title: "Experiment 01", category: "Playground", client: "Personal", video: "playground-1.mp4" },
-  { title: "Experiment 02", category: "Playground", client: "Personal", video: "playground-2.mp4" },
-  { title: "Experiment 03", category: "Playground", client: "Personal", video: "playground-3.mp4" },
-  { title: "Experiment 04", category: "Playground", client: "Personal", video: "playground-4.mp4" },
-  { title: "Experiment 05", category: "Playground", client: "Personal", video: "playground-5.mp4" },
-  { title: "Experiment 06", category: "Playground", client: "Personal", video: "playground-6.mp4" },
-  { title: "Experiment 07", category: "Playground", client: "Personal", video: "playground-7.mp4" },
-  { title: "Experiment 08", category: "Playground", client: "Personal", video: "playground-8.mp4" },
+  { title: "EVA Hall — Wedding Venue", category: "Playground", client: "Personal · Location reel", video: "playground-1.mp4" },
+  { title: "From Sketch to Abaya", category: "Playground", client: "Personal · Fashion reel", video: "playground-2.mp4" },
+  { title: "Mental Health Matters", category: "Playground", client: "Personal · Awareness reel", video: "playground-3.mp4" },
+  { title: "Fateer Station — Every Mood", category: "Playground", client: "Personal · Food reel", video: "playground-4.mp4" },
+  { title: "Golden Service — Luxury Elevators", category: "Playground", client: "Personal · Brand reel", video: "playground-5.mp4" },
+  { title: "Golden Service — 24/7 Emergency", category: "Playground", client: "Personal · Service ad", video: "playground-6.mp4" },
+  { title: "Golden Service — Inspection Mode", category: "Playground", client: "Personal · HUD-style motion", video: "playground-7.mp4" },
+  { title: "Golden Service — Installation", category: "Playground", client: "Personal · Service ad", video: "playground-8.mp4" },
 ];
 
 /* =====================================================================
@@ -63,4 +63,14 @@ const WORKS = [
 const BEFORE_AFTER = [
   { title: "Sony concept ad",     before: "", after: "concept-sony.mp4" },
   { title: "Galaxy S26 concept",  before: "", after: "concept-samsung-s26.mp4" },
+];
+
+/* =====================================================================
+   CLIENT SPOTLIGHT - three clients shown big on the page.
+   name must match a name in CLIENTS. cover = which of its videos to show.
+   ===================================================================== */
+const FEATURED = [
+  { name: "SMB Express", kind: "Transport",        text: "Cinematic truck shots and bold Arabic titles that make a car-transport fleet look the part.", cover: "smb-express-3.mp4" },
+  { name: "Manarah",     kind: "Presenter ads",    text: "Presenter-led ads with glowing 3D-style graphics and captions that follow the voice.", cover: "manarah-2.mp4" },
+  { name: "Khuzam Oud",  kind: "Product campaign", text: "Cut-out characters matched to each oud, so viewers pick the one that fits them.", cover: "khuzam-oud-1.mp4" },
 ];
